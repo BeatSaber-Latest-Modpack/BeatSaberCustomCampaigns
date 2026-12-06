@@ -67,30 +67,23 @@ namespace CustomCampaigns.Campaign.Missions
                 if (missionHash == "")
                 {
                     string songidSearch = "\\" + songid + (customDownloadURL == "" ? " " : "");
-                    Dictionary<string, LoadedSaveData> loadedBeatmapSaveData = Loader.CustomLevelLoader.GetField<Dictionary<string, LoadedSaveData>, CustomLevelLoader>("_loadedBeatmapSaveData");
-                    LoadedSaveData loadedSaveData = Loader.CustomLevelLoader.GetField<Dictionary<string, LoadedSaveData>, CustomLevelLoader>("_loadedBeatmapSaveData")
-                                                        .Values.First(x => CultureInfo.CurrentCulture.CompareInfo.IndexOf(x.customLevelFolderInfo.folderPath, songidSearch, CompareOptions.IgnoreCase) >= 0);
-                    missionHash = SongCore.Utilities.Hashing.GetCustomLevelHash(loadedSaveData.customLevelFolderInfo, loadedSaveData.standardLevelInfoSaveData);
+                    string levelID = Loader.CustomLevelLoader.GetField<Dictionary<string, LoadedSaveData>, CustomLevelLoader>("_loadedBeatmapSaveData")
+                                                        .First(x => CultureInfo.CurrentCulture.CompareInfo.IndexOf(x.Value.customLevelFolderInfo.folderPath, songidSearch, CompareOptions.IgnoreCase) >= 0).Key;
+                    missionHash = SongCore.Collections.GetCustomLevelHash(levelID);
                 }
 
                 if (missionHash != "")
                 {
                     List<string> levelIDs = SongCore.Collections.levelIDsForHash(missionHash);
                     BeatmapLevel beatmapLevel = Loader.CustomLevels.Values.First(x => levelIDs.Contains(x.levelID));
-                    foreach (var kvp in Loader.CustomLevelLoader.GetField<Dictionary<string, IBeatmapLevelData>, CustomLevelLoader>("_loadedBeatmapLevelsData"))
+                    if (missionData == null)
                     {
-                        if (levelIDs.Contains(kvp.Key))
-                        {
-                            if (missionData == null)
-                            {
-                                Plugin.logger.Error("missionData should not be null here!");
-                                return null;
-                            }
-
-                            missionData.beatmapLevelData = kvp.Value;
-                            break;
-                        }
+                        Plugin.logger.Error("missionData should not be null here!");
+                        return null;
                     }
+
+                    // Level data is loaded lazily, so it might not be cached yet
+                    missionData.beatmapLevelData = Loader.CustomLevelLoader.LoadBeatmapLevelData(beatmapLevel);
 
                     return beatmapLevel;
                 }
@@ -106,7 +99,7 @@ namespace CustomCampaigns.Campaign.Missions
 
         public MissionDataSO GetMissionData(Campaign campaign)
         {
-            if (missionData != null && missionData.beatmapCharacteristic.descriptionLocalizationKey != "ERROR NOT FOUND")
+            if (missionData != null && !missionData.characteristicNotFound)
             {
                 return missionData;
             }
@@ -155,26 +148,34 @@ namespace CustomCampaigns.Campaign.Missions
                 missionData.beatmapLevel = beatmapLevel;
                 if (beatmapLevel != null)
                 {
-                    try
+                    missionData.SetField<MissionDataSO, string>("_levelId", beatmapLevel.levelID);
+
+                    BeatmapCharacteristic beatmapCharacteristic = default;
+                    bool found = false;
+                    foreach (BeatmapCharacteristic levelCharacteristic in beatmapLevel.GetCharacteristics(GameplayType.BeatSaber))
                     {
-                        missionData.SetField<MissionDataSO, BeatmapCharacteristicSO>("_beatmapCharacteristic", beatmapLevel.GetCharacteristics().First(x => x.serializedName == characteristic));
+                        if (levelCharacteristic.SerializedName() == characteristic)
+                        {
+                            beatmapCharacteristic = levelCharacteristic;
+                            found = true;
+                            break;
+                        }
                     }
-                    catch
+
+                    if (!found && _customCharacteristicMap.ContainsKey(characteristic))
                     {
-                        if (_customCharacteristicMap.ContainsKey(characteristic))
-                        {
+                        found = BeatmapCharacteristicExtensions.BeatmapCharacteristicFromSerializedName(_customCharacteristicMap[characteristic].serializedName, out beatmapCharacteristic);
+                    }
 
-                            missionData.SetField<MissionDataSO, BeatmapCharacteristicSO>("_beatmapCharacteristic", _customCharacteristicMap[characteristic]);
-                        }
-                        else
-                        {
-                            OnUnkownCharacteristic?.Invoke(characteristic);
-
-                            BeatmapCharacteristicSO characteristicSO = ScriptableObject.CreateInstance<BeatmapCharacteristicSO>();
-                            characteristicSO.SetField("_characteristicNameLocalizationKey", characteristic);
-                            characteristicSO.SetField("_descriptionLocalizationKey", "ERROR NOT FOUND");
-                            missionData.SetField<MissionDataSO, BeatmapCharacteristicSO>("_beatmapCharacteristic", characteristicSO);
-                        }
+                    if (found)
+                    {
+                        missionData.SetField<MissionDataSO, BeatmapCharacteristic>("_beatmapCharacteristic", beatmapCharacteristic);
+                        missionData.characteristicNotFound = false;
+                    }
+                    else
+                    {
+                        OnUnkownCharacteristic?.Invoke(characteristic);
+                        missionData.characteristicNotFound = true;
                     }
                 }
 

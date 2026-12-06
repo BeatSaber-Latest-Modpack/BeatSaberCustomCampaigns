@@ -5,9 +5,9 @@
   "author": "PulseLane",
   "version": "3.6.0",
   "description": "Adds the ability to load custom campaigns into the game.",
-  "gameVersion": "1.38.0",
+  "gameVersion": "1.46.0",
   "dependsOn": {
-    "SongCore": "^3.12.2",
+    "SongCore": "^3.16.0",
     "BeatSaberMarkupLanguage": "^1.11.2",
     "BSIPA": "^4.3.4",
     "SiraUtil": "^3.1.10"

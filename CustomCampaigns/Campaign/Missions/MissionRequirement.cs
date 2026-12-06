@@ -14,17 +14,13 @@ namespace CustomCampaigns.Campaign.Missions
 
         public MissionObjective GetAsMissionObjective()
         {
-            MissionObjective objective = new MissionObjective();
             MissionObjectiveTypeSO missionObjectiveTypeSO = ScriptableObject.CreateInstance<MissionObjectiveTypeSO>();
 
             missionObjectiveTypeSO.SetField("_objectiveName", GetObjectiveName(type));
             missionObjectiveTypeSO.SetField("_noConditionValue", GetNoCondition(type));
             missionObjectiveTypeSO.SetField("_objectiveValueFormater", GetObjectiveValueFormater(type));
 
-            objective.SetField("_type", missionObjectiveTypeSO);
-            objective.SetField("_referenceValueComparisonType", isMax ? ReferenceValueComparisonType.Max : ReferenceValueComparisonType.Min);
-            objective.SetField("_referenceValue", count);
-            return objective;
+            return new MissionObjective(missionObjectiveTypeSO, isMax ? ReferenceValueComparisonType.Max : ReferenceValueComparisonType.Min, count);
         }
 
         public static string GetObjectiveName(string type)

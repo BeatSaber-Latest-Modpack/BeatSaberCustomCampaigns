@@ -16,7 +16,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using UnityEngine;
 using Zenject;
-using static SongCore.Data.ExtraSongData;
+using SongCore.Data;
 
 namespace CustomCampaigns.Managers
 {
@@ -424,10 +424,8 @@ namespace CustomCampaigns.Managers
             var missionObjectiveGameUIViewPrefabFetcher = new GameObject().AddComponent<MissionObjectiveGameUIViewPrefabFetcher>();
             missionObjectiveGameUIViewPrefabFetcher.OnPrefabFetched += OnPrefabFetched;
 
-            MissionLevelScenesTransitionSetupDataSO missionLevelScenesTransitionSetupData = _menuTransitionsHelper.GetField<MissionLevelScenesTransitionSetupDataSO, MenuTransitionsHelper>("_missionLevelScenesTransitionSetupData");
-            SceneInfo missionGameplaySceneInfo = missionLevelScenesTransitionSetupData.GetField<SceneInfo, MissionLevelScenesTransitionSetupDataSO>("_missionGameplaySceneInfo");
-
-            missionObjectiveGameUIViewPrefabFetcher.FetchPrefab(missionGameplaySceneInfo.sceneName, _zenjectSceneLoader);
+            // Scene name is hardcoded in MissionLevelScenesTransitionSetupData.Init
+            missionObjectiveGameUIViewPrefabFetcher.FetchPrefab("MissionGameplay", _zenjectSceneLoader);
         }
 
         private void OnPrefabFetched()
@@ -452,34 +450,42 @@ namespace CustomCampaigns.Managers
             var level = (_missionLevelDetailViewController.missionNode.missionData as CustomMissionDataSO)?.beatmapLevel.levelID;
             currentMissionData = _currentMissionDataSO;
             var beatmapLevel = Loader.BeatmapLevelsModelSO.GetBeatmapLevel(level);
-            BeatmapKey beatmapKey = new BeatmapKey(level, _currentMissionDataSO.beatmapCharacteristic, _currentMissionDataSO.beatmapDifficulty);
+            BeatmapKey beatmapKey = BeatmapUtils.GetMatchingBeatmapKey(level, _currentMissionDataSO.beatmapCharacteristic, _currentMissionDataSO.beatmapDifficulty);
             GameplayModifiers gameplayModifiers = _currentMissionDataSO.gameplayModifiers;
             MissionObjective[] missionObjectives = _currentMissionDataSO.missionObjectives;
             GameplaySetupViewController gameplaySetupViewController = _campaignFlowCoordinator.GetField<GameplaySetupViewController, CampaignFlowCoordinator>("_gameplaySetupViewController");
             PlayerSpecificSettings playerSettings = gameplaySetupViewController.playerSettings;
-            ColorScheme overrideColorScheme = gameplaySetupViewController.colorSchemesSettings.GetOverrideColorScheme();
-            ColorScheme beatmapOverrideColorScheme = beatmapLevel.GetColorScheme(beatmapKey.beatmapCharacteristic, beatmapKey.difficulty);
+            ColorSchemesSettings colorSchemesSettings = gameplaySetupViewController.colorSchemesSettings;
+            GameplayAdditionalInformation gameplayAdditionalInformation = new GameplayAdditionalInformation(backButtonText: "Menu",
+                                                                                                            useTestNoteCutSoundEffects: false,
+                                                                                                            startPaused: false,
+                                                                                                            playmodeOptions: PlaymodeOptions.Default,
+                                                                                                            recordingRelativePath: null,
+                                                                                                            recordingPlaybackSettings: null,
+                                                                                                            profileSong: false,
+                                                                                                            reportDescriptor: "",
+                                                                                                            fpfcEnabled: false,
+                                                                                                            shouldPauseOnXrStateLoss: true);
 
-            _menuTransitionsHelper.StartStandardLevel("Solo",
+            _menuTransitionsHelper.StartStandardLevel(GameMode.Solo,
                                                         beatmapKey,
                                                         beatmapLevel,
                                                         gameplaySetupViewController.environmentOverrideSettings,
-                                                        overrideColorScheme,
-                                                        beatmapOverrideColorScheme,
+                                                        colorSchemesSettings.GetOverrideColorScheme(),
+                                                        colorSchemesSettings.ShouldOverrideLightshowColors(),
                                                         gameplayModifiers,
                                                         playerSettings,
                                                         null,
                                                         _environmentsListModel,
-                                                        "Menu",
-                                                        false,
-                                                        false,
+                                                        gameplayAdditionalInformation,
                                                         beforeSceneSwitchCallback,
                                                         null,
                                                         OnFinishedStandardLevel,
-                                                        OnRestartedStandardLevel);
+                                                        OnRestartedStandardLevel,
+                                                        null);
         }
 
-        private void OnFinishedStandardLevel(StandardLevelScenesTransitionSetupDataSO standardLevelScenesTransitionSetupDataSO, LevelCompletionResults levelCompletionResults)
+        private void OnFinishedStandardLevel(StandardLevelScenesTransitionSetupData standardLevelScenesTransitionSetupDataSO, LevelCompletionResults levelCompletionResults)
         {
             if (levelCompletionResults.levelEndAction == LevelCompletionResults.LevelEndAction.Restart)
             {
@@ -499,7 +505,7 @@ namespace CustomCampaigns.Managers
             isCampaignLevel = false;
         }
 
-        private void OnRestartedStandardLevel(LevelScenesTransitionSetupDataSO levelScenesTransitionSetupDataSO, LevelCompletionResults levelCompletionResults)
+        private void OnRestartedStandardLevel(LevelScenesTransitionSetupData levelScenesTransitionSetupDataSO, LevelCompletionResults levelCompletionResults)
         {
 
         }
@@ -566,7 +572,7 @@ namespace CustomCampaigns.Managers
             CampaignClosed?.Invoke(campaignFlowCoordinator);
         }
 
-        public void OnMissionLevelSceneDidFinish(MissionLevelScenesTransitionSetupDataSO missionLevelScenesTransitionSetupDataSO, MissionCompletionResults missionCompletionResults)
+        public void OnMissionLevelSceneDidFinish(MissionLevelScenesTransitionSetupData missionLevelScenesTransitionSetupDataSO, MissionCompletionResults missionCompletionResults)
         {
             var level = (_missionLevelDetailViewController.missionNode.missionData as CustomMissionDataSO).beatmapLevel.levelID;
             var beatmapLevel = Loader.BeatmapLevelsModelSO.GetBeatmapLevel(level);
@@ -576,7 +582,7 @@ namespace CustomCampaigns.Managers
             {
                 PlayerLevelStatsData playerLevelStatsData = _playerDataModel.playerData.GetOrCreatePlayerLevelStatsData(beatmapKey);
                 LevelCompletionResults levelCompletionResults = missionCompletionResults.levelCompletionResults;
-                playerLevelStatsData.UpdateScoreData(levelCompletionResults.modifiedScore, levelCompletionResults.maxCombo, levelCompletionResults.fullCombo, levelCompletionResults.rank);
+                playerLevelStatsData.UpdateScoreData(levelCompletionResults.score.modified, levelCompletionResults.maxCombo, levelCompletionResults.fullCombo, levelCompletionResults.rank);
             }
 
             if (missionCompletionResults.IsMissionComplete)
@@ -609,7 +615,7 @@ namespace CustomCampaigns.Managers
                 if (!string.IsNullOrWhiteSpace(_currentCampaign.completionPost))
                 {
                     var hash = CustomCampaignLeaderboard.GetHash(mission.rawJSON);
-                    var score = missionCompletionResults.levelCompletionResults.multipliedScore;
+                    var score = missionCompletionResults.levelCompletionResults.score.multiplied;
                     var requirements = new List<CompletionSubmission.Requirement>();
                     foreach (MissionObjectiveResult objective in missionCompletionResults.missionObjectiveResults)
                     {
@@ -735,7 +741,7 @@ namespace CustomCampaigns.Managers
             }
 
             var missionData = mission.GetMissionData(_currentCampaign);
-            if (missionData.beatmapCharacteristic.descriptionLocalizationKey == "ERROR NOT FOUND")
+            if ((missionData as CustomMissionDataSO).characteristicNotFound)
             {
                 errorList.Add(ModifierUtils.CreateModifierParam(AssetsManager.ErrorIcon, CHARACTERISTIC_NOT_FOUND_ERROR_TITLE, $"{CHARACTERISTIC_NOT_FOUND_ERROR_DESCRIPTION}{mission.characteristic} {NOT_FOUND_ERROR_SUFFIX}"));
             }
@@ -747,7 +753,7 @@ namespace CustomCampaigns.Managers
                     Plugin.logger.Debug("null beatmaplevel");
                 }
                 BeatmapKey beatmapKey = BeatmapUtils.GetMatchingBeatmapKey(beatmapLevel.levelID, missionData.beatmapCharacteristic, missionData.beatmapDifficulty);
-                DifficultyData difficultyData = Collections.RetrieveDifficultyData(beatmapLevel, beatmapKey);
+                SongData.DifficultyData difficultyData = Collections.GetCustomLevelSongDifficultyData(beatmapKey);
 
                 if (difficultyData == null)
                 {
@@ -854,96 +860,24 @@ namespace CustomCampaigns.Managers
 
         #region Affinity Patches
         [AffinityPrefix]
-        [AffinityPatch(typeof(MissionLevelScenesTransitionSetupDataSO), "Init", argumentVariations: new AffinityArgumentType[]
+        [AffinityPatch(typeof(MissionLevelScenesTransitionSetupData), "Init", AffinityMethodType.Normal, new Type[]
+                                                                        {
+                                                                        typeof(string), typeof(BeatmapKey), typeof(BeatmapLevel), typeof(OverrideEnvironmentSettings), typeof(MissionObjective[]), typeof(ColorScheme),
+                                                                        typeof(bool), typeof(GameplayModifiers), typeof(PlayerSpecificSettings), typeof(EnvironmentsListModel), typeof(AudioClipAsyncLoader),
+                                                                        typeof(SettingsManager), typeof(GameplayAdditionalInformation), typeof(BeatmapDataLoader), typeof(string), typeof(BeatmapLevelsModel),
+                                                                        typeof(IBeatmapLevelData)
+                                                                        }, new AffinityArgumentType[]
                                                                         {
                                                                           AffinityArgumentType.Normal, AffinityArgumentType.Ref, AffinityArgumentType.Normal, AffinityArgumentType.Normal, AffinityArgumentType.Normal, AffinityArgumentType.Normal,
                                                                           AffinityArgumentType.Normal, AffinityArgumentType.Normal, AffinityArgumentType.Normal, AffinityArgumentType.Normal, AffinityArgumentType.Normal,
-                                                                          AffinityArgumentType.Normal, AffinityArgumentType.Normal
-                                                                        }, argumentTypes: new Type[]
-                                                                        {
-                                                                        typeof(string), typeof(BeatmapKey), typeof(BeatmapLevel), typeof(MissionObjective[]), typeof(ColorScheme), typeof(GameplayModifiers),
-                                                                        typeof(PlayerSpecificSettings), typeof(EnvironmentsListModel), typeof(BeatmapLevelsModel), typeof(AudioClipAsyncLoader),
-                                                                        typeof(SettingsManager), typeof(BeatmapDataLoader), typeof(string)
+                                                                          AffinityArgumentType.Normal, AffinityArgumentType.Normal, AffinityArgumentType.Normal, AffinityArgumentType.Normal, AffinityArgumentType.Normal,
+                                                                          AffinityArgumentType.Normal
                                                                         })]
-        public bool MissionLevelScenesTransitionSetupDataSOInitPrefix(ref MissionLevelScenesTransitionSetupDataSO __instance,
-                                                                      ref SceneInfo ____missionGameplaySceneInfo,
-                                                                      ref SceneInfo ____gameCoreSceneInfo,
-                                                                      string missionId,
-                                                                      in BeatmapKey beatmapKey,
-                                                                      BeatmapLevel beatmapLevel,
-                                                                      MissionObjective[] missionObjectives,
-                                                                      ColorScheme overrideColorScheme,
-                                                                      GameplayModifiers gameplayModifiers,
-                                                                      PlayerSpecificSettings playerSpecificSettings,
-                                                                      EnvironmentsListModel environmentsListModel,
-                                                                      BeatmapLevelsModel beatmapLevelsModel,
-                                                                      AudioClipAsyncLoader audioClipAsyncLoader,
-                                                                      SettingsManager settingsManager,
-                                                                      BeatmapDataLoader beatmapDataLoader,
-                                                                      string backButtonText)
+        public void MissionLevelScenesTransitionSetupDataInitPrefix(ref OverrideEnvironmentSettings overrideEnvironmentSettings)
         {
-            __instance.SetProperty("missionId", missionId);
-            EnvironmentInfoSO environmentInfoBySerializedNameSafe = environmentsListModel.GetEnvironmentInfoBySerializedNameSafe(beatmapLevel.GetEnvironmentName(beatmapKey.beatmapCharacteristic, beatmapKey.difficulty));
-
+            // Missions don't respect the player's environment override by default
             GameplaySetupViewController gameplaySetupViewController = _campaignFlowCoordinator.GetField<GameplaySetupViewController, CampaignFlowCoordinator>("_gameplaySetupViewController");
-            OverrideEnvironmentSettings overrideEnvironmentSettings = gameplaySetupViewController.environmentOverrideSettings;
-            bool usingOverrideEnvironment = overrideEnvironmentSettings != null && overrideEnvironmentSettings.overrideEnvironments;
-
-            if (usingOverrideEnvironment)
-            {
-                EnvironmentInfoSO overrideEnvironmentInfoForType = overrideEnvironmentSettings.GetOverrideEnvironmentInfoForType(environmentInfoBySerializedNameSafe.environmentType);
-                if (overrideEnvironmentInfoForType != null)
-                {
-                    if (environmentInfoBySerializedNameSafe.environmentName == overrideEnvironmentInfoForType.environmentName)
-                    {
-                        usingOverrideEnvironment = false;
-                    }
-                    else
-                    {
-                        environmentInfoBySerializedNameSafe = overrideEnvironmentInfoForType;
-                    }
-                }
-            }
-
-            ColorScheme colorScheme = ((overrideColorScheme != null) ? new ColorScheme(overrideColorScheme, environmentInfoBySerializedNameSafe.colorScheme) : new ColorScheme(environmentInfoBySerializedNameSafe.colorScheme));
-
-            __instance.SetProperty<LevelScenesTransitionSetupDataSO, GameplayCoreSceneSetupData>("gameplayCoreSceneSetupData",
-                    new GameplayCoreSceneSetupData(beatmapKey: beatmapKey,
-                                                   beatmapLevel: beatmapLevel,
-                                                   gameplayModifiers: gameplayModifiers,
-                                                   playerSpecificSettings: playerSpecificSettings,
-                                                   practiceSettings: null,
-                                                   useTestNoteCutSoundEffects: false,
-                                                   targetEnvironmentInfo: environmentInfoBySerializedNameSafe,
-                                                   originalEnvironmentInfo: environmentInfoBySerializedNameSafe,
-                                                   colorScheme,
-                                                   settingsManager,
-                                                   audioClipAsyncLoader,
-                                                   beatmapDataLoader,
-                                                   beatmapLevelsModel,
-                                                   null,
-                                                   enableBeatmapDataCaching: true,
-                                                   environmentsListModel,
-                                                   null));
-            SceneInfo[] scenes = new SceneInfo[]
-            {
-                environmentInfoBySerializedNameSafe.sceneInfo,
-                ____missionGameplaySceneInfo,
-                ____gameCoreSceneInfo
-            };
-            SceneSetupData[] sceneSetupData = new SceneSetupData[]
-            {
-                new EnvironmentSceneSetupData(environmentInfoBySerializedNameSafe, beatmapLevel, hideBranding: false),
-                new MissionGameplaySceneSetupData(missionObjectives, playerSpecificSettings.autoRestart, beatmapKey, beatmapLevel, gameplayModifiers, backButtonText),
-                __instance.GetProperty<GameplayCoreSceneSetupData, LevelScenesTransitionSetupDataSO>("gameplayCoreSceneSetupData"),
-                new GameCoreSceneSetupData()
-            };
-
-            var scenesTransitionSetupDataSO = (ScenesTransitionSetupDataSO) __instance;
-            scenesTransitionSetupDataSO.SetProperty("scenes", scenes);
-            scenesTransitionSetupDataSO.SetField("_sceneSetupDataArray", sceneSetupData);
-
-            return false;
+            overrideEnvironmentSettings = gameplaySetupViewController.environmentOverrideSettings;
         }
 
         [AffinityPrefix]
