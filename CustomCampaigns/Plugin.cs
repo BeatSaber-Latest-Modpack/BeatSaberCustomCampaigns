@@ -63,15 +63,29 @@ namespace CustomCampaigns
             {
                 PluginMetadata metadata = PluginManager.GetPluginFromId("ScoreSaber");
 
+                // ScoreSaber 3.x removed this panel and goes through LeaderboardCore, which is handled separately
+                Type panelViewType = metadata.Assembly.GetType("ScoreSaber.UI.Leaderboard.PanelView");
+                if (panelViewType == null)
+                {
+                    logger.Debug("Legacy ScoreSaber panel view not found, skipping ScoreSaber patches");
+                    return;
+                }
+
                 // PanelViewShow
-                var originalPanelViewShow = metadata.Assembly.GetType("ScoreSaber.UI.Leaderboard.PanelView").GetMethod("Show", (BindingFlags) (-1));
-                HarmonyMethod harmonyPanelViewShow = new HarmonyMethod(typeof(PanelViewShowPatch).GetMethod("Postfix", (BindingFlags) (-1)));
-                _harmony.Patch(originalPanelViewShow, harmonyPanelViewShow);
+                var originalPanelViewShow = panelViewType.GetMethod("Show", (BindingFlags) (-1));
+                if (originalPanelViewShow != null)
+                {
+                    HarmonyMethod harmonyPanelViewShow = new HarmonyMethod(typeof(PanelViewShowPatch).GetMethod("Postfix", (BindingFlags) (-1)));
+                    _harmony.Patch(originalPanelViewShow, harmonyPanelViewShow);
+                }
 
                 // PanelViewSetIsLoaded
-                var originalPanelSetIsLoaded = metadata.Assembly.GetType("ScoreSaber.UI.Leaderboard.PanelView").GetMethod("set_isLoaded", (BindingFlags) (-1));
-                HarmonyMethod harmonyPanelViewSetIsLoaded = new HarmonyMethod(typeof(PanelViewsIsLoadedSetterPatch).GetMethod("Postfix", (BindingFlags) (-1)));
-                _harmony.Patch(originalPanelViewShow, harmonyPanelViewShow);
+                var originalPanelSetIsLoaded = panelViewType.GetMethod("set_isLoaded", (BindingFlags) (-1));
+                if (originalPanelSetIsLoaded != null)
+                {
+                    HarmonyMethod harmonyPanelViewSetIsLoaded = new HarmonyMethod(typeof(PanelViewsIsLoadedSetterPatch).GetMethod("Postfix", (BindingFlags) (-1)));
+                    _harmony.Patch(originalPanelSetIsLoaded, harmonyPanelViewSetIsLoaded);
+                }
             }
         }
 
