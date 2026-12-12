@@ -11,7 +11,7 @@ namespace CustomCampaigns.Utils
         // songcore depends on bs utils so I would be quite surprised if this ever returns false
         public static void CheckForBSUtilsInstall()
         {
-            PluginMetadata bsUtilsPlugin = PluginManager.EnabledPlugins.First(x => x.Id == "BS Utils");
+            PluginMetadata bsUtilsPlugin = PluginManager.EnabledPlugins.FirstOrDefault(x => x.Id == "BS Utils");
             isBSUtilsInstalled = bsUtilsPlugin != null;
         }
 
