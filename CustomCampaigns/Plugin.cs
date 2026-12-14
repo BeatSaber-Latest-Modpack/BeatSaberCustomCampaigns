@@ -71,7 +71,7 @@ namespace CustomCampaigns
                 // PanelViewSetIsLoaded
                 var originalPanelSetIsLoaded = metadata.Assembly.GetType("ScoreSaber.UI.Leaderboard.PanelView").GetMethod("set_isLoaded", (BindingFlags) (-1));
                 HarmonyMethod harmonyPanelViewSetIsLoaded = new HarmonyMethod(typeof(PanelViewsIsLoadedSetterPatch).GetMethod("Postfix", (BindingFlags) (-1)));
-                _harmony.Patch(originalPanelViewShow, harmonyPanelViewShow);
+                _harmony.Patch(originalPanelSetIsLoaded, harmonyPanelViewSetIsLoaded);
             }
         }
 
