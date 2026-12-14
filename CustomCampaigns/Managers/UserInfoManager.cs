@@ -6,16 +6,37 @@ namespace CustomCampaigns.Managers
     {
         IPlatform _platform;
 
-        public static UserInfo UserInfo;
+        private static UserInfoManager _instance;
+        private UserInfo _userInfo;
+
+        public static UserInfo UserInfo
+        {
+            get
+            {
+                if (_instance._userInfo == null)
+                {
+                    _instance.GetUserInfo();
+                }
+
+                return _instance._userInfo ?? new UserInfo(UserInfo.Platform.Test, "", "");
+            }
+        }
 
         public UserInfoManager(IPlatform platform)
         {
             _platform = platform;
+            _instance = this;
             GetUserInfo();
         }
 
         public void GetUserInfo()
         {
+            var user = _platform.user;
+            if (user == null)
+            {
+                return;
+            }
+
             UserInfo.Platform platform;
             switch (_platform.key)
             {
@@ -31,7 +52,7 @@ namespace CustomCampaigns.Managers
                     break;
             }
 
-            UserInfo = new UserInfo(platform, _platform.user.userId.ToString(), _platform.user.displayName);
+            _userInfo = new UserInfo(platform, user.userId.ToString(), user.displayName);
         }
     }
 }

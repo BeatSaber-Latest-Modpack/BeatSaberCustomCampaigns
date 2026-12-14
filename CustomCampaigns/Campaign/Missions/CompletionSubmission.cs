@@ -28,6 +28,12 @@ namespace CustomCampaigns.Campaign.Missions
 
         internal async void Submit(string completionPost)
         {
+            if (string.IsNullOrEmpty(userID))
+            {
+                Plugin.logger.Warn("Not submitting the completion: the platform user isn't available");
+                return;
+            }
+
             await SubmitInternal(completionPost);
         }
 
