@@ -233,8 +233,7 @@ namespace CustomCampaigns.UI.ViewControllers
                                                                                                                 originalEnvironmentInfo: null,
                                                                                                                 beatmapLevelDataVersion,
                                                                                                                 gameplayModifiers: null,
-                                                                                                                playerSpecificSettings: null,
-                                                                                                                enableBeatmapDataCaching: false));
+                                                                                                                playerSpecificSettings: null));
         }
     }
 }

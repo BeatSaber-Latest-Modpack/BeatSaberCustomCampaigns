@@ -27,11 +27,12 @@ namespace CustomCampaigns.HarmonyPatches
                 MissionObjective[] missionObjectives = missionData.missionObjectives;
                 PlayerSpecificSettings playerSpecificSettings = ____playerDataModel.playerData.playerSpecificSettings;
                 ColorSchemesSettings colorSchemesSettings = ____playerDataModel.playerData.colorSchemesSettings;
-                ColorScheme overrideColorScheme = colorSchemesSettings.overrideDefaultColors ? colorSchemesSettings.GetSelectedColorScheme() : null;
+                ColorScheme overrideColorScheme = colorSchemesSettings.GetOverrideColorScheme();
+                bool overrideLightshowColors = colorSchemesSettings.ShouldOverrideLightshowColors();
 
-                ____menuTransitionsHelper.StartMissionLevel("", beatmapKey, beatmapLevel, overrideColorScheme, gameplayModifiers, missionObjectives, playerSpecificSettings, ____environmentsListModel, beforeSceneSwitchCallback,
-                    levelFinishedCallback: (Action<MissionLevelScenesTransitionSetupDataSO, MissionCompletionResults> ) __instance.GetType().GetMethod("HandleMissionLevelSceneDidFinish", AccessTools.all)?.CreateDelegate(typeof(Action<MissionLevelScenesTransitionSetupDataSO, MissionCompletionResults>), __instance),
-                    levelRestartedCallback: (Action<MissionLevelScenesTransitionSetupDataSO, MissionCompletionResults>) __instance.GetType().GetMethod("HandleMissionLevelSceneRestarted", AccessTools.all)?.CreateDelegate(typeof(Action<MissionLevelScenesTransitionSetupDataSO, MissionCompletionResults>), __instance));
+                ____menuTransitionsHelper.StartMissionLevel("", beatmapKey, beatmapLevel, overrideColorScheme, overrideLightshowColors, gameplayModifiers, missionObjectives, playerSpecificSettings, ____environmentsListModel, beforeSceneSwitchCallback,
+                    levelFinishedCallback: (Action<MissionLevelScenesTransitionSetupData, MissionCompletionResults> ) __instance.GetType().GetMethod("HandleMissionLevelSceneDidFinish", AccessTools.all)?.CreateDelegate(typeof(Action<MissionLevelScenesTransitionSetupData, MissionCompletionResults>), __instance),
+                    levelRestartedCallback: (Action<MissionLevelScenesTransitionSetupData, MissionCompletionResults>) __instance.GetType().GetMethod("HandleMissionLevelSceneRestarted", AccessTools.all)?.CreateDelegate(typeof(Action<MissionLevelScenesTransitionSetupData, MissionCompletionResults>), __instance));
 
                 return false;
             }

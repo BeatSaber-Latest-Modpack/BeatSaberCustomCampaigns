@@ -584,7 +584,7 @@ namespace CustomCampaigns.Managers
             else
             {
                 BeatmapKey beatmapKey = BeatmapUtils.GetMatchingBeatmapKey(mission.songid, missionData.beatmapCharacteristic, missionData.beatmapDifficulty);
-                BeatmapBasicData beatmapBasicData = beatmapLevel.GetDifficultyBeatmapData(missionData.beatmapCharacteristic, mission.difficulty);
+                BeatmapBasicData beatmapBasicData = beatmapLevel.GetDifficultyBeatmapData(beatmapKey);
 
                 BeatmapDataBasicInfo beatmapDataBasicInfo = await _beatmapDataLoader.LoadBasicBeatmapDataAsync(missionData.beatmapLevelData, beatmapKey);
                 _levelParamsPanel.notesCount = beatmapDataBasicInfo.cuttableNotesCount;

@@ -6,5 +6,6 @@
         public Mission mission;
         public BeatmapLevel beatmapLevel;
         public IBeatmapLevelData beatmapLevelData;
+        public bool characteristicNotFound;
     }
 }

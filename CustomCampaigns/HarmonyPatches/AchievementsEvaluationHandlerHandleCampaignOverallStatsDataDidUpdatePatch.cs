@@ -8,7 +8,7 @@ namespace CustomCampaigns.HarmonyPatches
     [HarmonyPatch(typeof(AchievementsEvaluationHandler), "HandleCampaignOverallStatsDataDidUpdate")]
     public class AchievementsEvaluationHandlerHandleCampaignOverallStatsDataDidUpdatePatch
     {
-        public static bool Prefix(MissionCompletionResults missionCompletionResults, MissionNode missionNode, AchievementsEvaluationHandler __instance)
+        public static bool Prefix(MissionCompletionResults missionCompletionResults, IMissionNode missionNode, AchievementsEvaluationHandler __instance)
         {
             var missionData = missionNode.missionData as CustomMissionDataSO;
             if (missionData != null)

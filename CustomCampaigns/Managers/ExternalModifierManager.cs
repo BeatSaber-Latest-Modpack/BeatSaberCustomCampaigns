@@ -152,7 +152,7 @@ namespace CustomCampaigns.Managers
             }
         }
 
-        public void OnMissionSceneFinish(MissionLevelScenesTransitionSetupDataSO _, MissionCompletionResults missionCompletionResults)
+        public void OnMissionSceneFinish(MissionLevelScenesTransitionSetupData _, MissionCompletionResults missionCompletionResults)
         {
             Plugin.logger.Debug("mission scene finish");
 
